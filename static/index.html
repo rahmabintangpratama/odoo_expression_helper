@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <title>Odoo Expression Helper</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="static/favicon.ico" />
   <style>
     :root {
       color-scheme: light dark;
@@ -199,6 +200,11 @@
       border-color: var(--accent);
     }
 
+    button.small {
+      padding: 0.25rem 0.6rem;
+      font-size: 0.7rem;
+    }
+
     button:hover:not(:disabled) {
       transform: translateY(-0.3px);
       box-shadow: 0 3px 10px rgba(15, 23, 42, 0.15);
@@ -244,8 +250,9 @@
         Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       font-size: 0.78rem;
       line-height: 1.5;
-      white-space: pre;
-      overflow-x: auto;
+      white-space: pre-wrap;
+      overflow-x: hidden;
+      word-break: break-word;
       color: var(--fg);
     }
 
@@ -281,6 +288,18 @@
       background: var(--code-bg);
       border-radius: 0.25rem;
       padding: 0.05rem 0.25rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .panel-header label {
+      margin-bottom: 0;
     }
   </style>
 </head>
@@ -334,13 +353,23 @@ state == 'draft' and amount_total > 0 and partner_id != False and company_id == 
         </section>
 
         <section class="panel">
-          <label>Condition list (for XML)</label>
+          <div class="panel-header">
+            <label>Condition list (for XML)</label>
+            <button id="copy-xml" class="small" type="button">
+              Copy
+            </button>
+          </div>
           <div class="code-box empty" id="out-xml">
             Result will appear here.
           </div>
 
           <div style="margin-top: 0.75rem;">
-            <label>Logical tree</label>
+            <div class="panel-header">
+              <label>Logical tree</label>
+              <button id="copy-pretty" class="small" type="button">
+                Copy
+              </button>
+            </div>
             <div class="code-box empty" id="out-pretty">
               Result will appear here.
             </div>
@@ -377,6 +406,8 @@ state == 'draft' and amount_total > 0 and partner_id != False and company_id == 
       const statusText = statusEl.querySelector("span:nth-child(2)");
       const outXml = document.getElementById("out-xml");
       const outPretty = document.getElementById("out-pretty");
+      const copyXmlBtn = document.getElementById("copy-xml");
+      const copyPrettyBtn = document.getElementById("copy-pretty");
 
       function setStatus(text, type) {
         statusText.textContent = text;
@@ -404,6 +435,43 @@ state == 'draft' and amount_total > 0 and partner_id != False and company_id == 
         } else {
           target.classList.add("empty");
         }
+      }
+
+      async function copyText(text) {
+        if (!text) {
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          temp.style.position = "fixed";
+          temp.style.opacity = "0";
+          document.body.appendChild(temp);
+          temp.focus();
+          temp.select();
+          try {
+            document.execCommand("copy");
+          } finally {
+            document.body.removeChild(temp);
+          }
+        }
+      }
+
+      function flashButtonCopied(button) {
+        const originalText = button.textContent;
+        const originalDisabled = button.disabled;
+
+        button.textContent = "Copied";
+        button.disabled = true;
+        button.style.opacity = "0.8";
+
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.disabled = originalDisabled;
+          button.style.opacity = "";
+        }, 1200);
       }
 
       async function convert() {
@@ -480,6 +548,24 @@ state == 'draft' and amount_total > 0 and partner_id != False and company_id == 
         if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
           ev.preventDefault();
           convert();
+        }
+      });
+
+      copyXmlBtn.addEventListener("click", () => {
+        const text = outXml.textContent.trim();
+        if (text && text !== "Result will appear here.") {
+          copyText(text).then(() => {
+            flashButtonCopied(copyXmlBtn);
+          });
+        }
+      });
+
+      copyPrettyBtn.addEventListener("click", () => {
+        const text = outPretty.textContent.trim();
+        if (text && text !== "Result will appear here.") {
+          copyText(text).then(() => {
+            flashButtonCopied(copyPrettyBtn);
+          });
         }
       });
     })();
