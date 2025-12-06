@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Odoo Expression Helper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f9fafb;
+      --fg: #111827;
+      --muted: #6b7280;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --code-bg: #f3f4f6;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #020617;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #020617;
+        --border: #1f2937;
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.12);
+        --danger: #f97373;
+        --danger-soft: rgba(127, 29, 29, 0.6);
+        --code-bg: #020617;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 960px;
+      padding: 1.5rem 1rem 2rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 800px) {
+      .grid {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      padding: 0.9rem 0.9rem 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .hint {
+      margin-top: 0.3rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .hint code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+        Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.75rem;
+      background: var(--code-bg);
+      border-radius: 0.2rem;
+      padding: 0.04rem 0.2rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      max-height: 260px;
+      resize: vertical;
+      padding: 0.6rem 0.7rem;
+      border-radius: 0.4rem;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      color: var(--fg);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+        Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      outline: none;
+      transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        background-color 0.15s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+      background: var(--surface);
+    }
+
+    textarea::placeholder {
+      color: var(--muted);
+    }
+
+    .controls {
+      margin-top: 0.65rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    button {
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      padding: 0.38rem 0.9rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      cursor: pointer;
+      outline: none;
+      white-space: nowrap;
+      transition:
+        transform 0.08s ease,
+        box-shadow 0.08s ease,
+        border-color 0.08s ease,
+        background 0.08s ease,
+        opacity 0.08s ease;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #f9fafb;
+      border-color: var(--accent);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-0.3px);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.15);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0.2px);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .status {
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #16a34a;
+    }
+
+    .status-dot.error {
+      background: var(--danger);
+    }
+
+    .code-box {
+      border-radius: 0.4rem;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      padding: 0.55rem 0.65rem;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+        Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      white-space: pre;
+      overflow-x: auto;
+      color: var(--fg);
+    }
+
+    .code-box.empty {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .error-banner {
+      margin-top: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-radius: 0.4rem;
+      border: 1px solid rgba(185, 28, 28, 0.25);
+      padding: 0.4rem 0.55rem;
+    }
+
+    .footer {
+      margin-top: 0.5rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .footer code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+        Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.7rem;
+      background: var(--code-bg);
+      border-radius: 0.25rem;
+      padding: 0.05rem 0.25rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="container">
+      <header class="header">
+        <h1 class="title">Odoo Expression Helper</h1>
+        <p class="subtitle">
+          Convert Python-like conditions into Odoo-compatible condition lists.
+        </p>
+      </header>
+
+      <div class="grid">
+        <section class="panel">
+          <label for="expression">Expression</label>
+          <textarea
+            id="expression"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="none"
+            autocorrect="off"
+            placeholder="Example:
+state == 'draft' and amount_total > 0 and partner_id != False and company_id == 1"
+          ></textarea>
+          <p class="hint">
+            Use <code>and</code>, <code>or</code>,
+            comparison operators
+            (<code>==</code>, <code>!=</code>, <code>&lt;</code>,
+            <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>,
+            <code>in</code>, <code>not in</code>),
+            literals, and parentheses.
+          </p>
+
+          <div class="controls">
+            <div class="buttons">
+              <button id="convert-btn" class="primary" type="button">
+                Convert
+              </button>
+              <button id="clear-btn" type="button">
+                Clear
+              </button>
+            </div>
+            <div class="status" id="status">
+              <span class="status-dot"></span>
+              <span>Ready</span>
+            </div>
+          </div>
+
+          <div id="error" class="error-banner" style="display: none"></div>
+        </section>
+
+        <section class="panel">
+          <label>Condition list (for XML)</label>
+          <div class="code-box empty" id="out-xml">
+            Result will appear here.
+          </div>
+
+          <div style="margin-top: 0.75rem;">
+            <label>Logical tree</label>
+            <div class="code-box empty" id="out-pretty">
+              Result will appear here.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <div>
+          Use inside attributes such as
+          <code>attrs="{'required': [...]}"</code>,
+          <code>attrs="{'invisible': [...]}"</code>, or similar.
+        </div>
+        <div>
+          Shortcut:
+          <code>Ctrl+Enter</code> /
+          <code>Cmd+Enter</code>
+          to convert.
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const expressionEl = document.getElementById("expression");
+      const convertBtn = document.getElementById("convert-btn");
+      const clearBtn = document.getElementById("clear-btn");
+      const errorEl = document.getElementById("error");
+      const statusEl = document.getElementById("status");
+      const statusDot = statusEl.querySelector(".status-dot");
+      const statusText = statusEl.querySelector("span:nth-child(2)");
+      const outXml = document.getElementById("out-xml");
+      const outPretty = document.getElementById("out-pretty");
+
+      function setStatus(text, type) {
+        statusText.textContent = text;
+        statusDot.classList.remove("error");
+        if (type === "error") {
+          statusDot.classList.add("error");
+        }
+      }
+
+      function setError(message) {
+        if (!message) {
+          errorEl.style.display = "none";
+          errorEl.textContent = "";
+          return;
+        }
+        errorEl.style.display = "block";
+        errorEl.textContent = message;
+      }
+
+      function setOutput(target, value) {
+        const text = value || "Result will appear here.";
+        target.textContent = text;
+        if (value) {
+          target.classList.remove("empty");
+        } else {
+          target.classList.add("empty");
+        }
+      }
+
+      async function convert() {
+        const expr = expressionEl.value.trim();
+        if (!expr) {
+          setError("Expression cannot be empty.");
+          setOutput(outXml, "");
+          setOutput(outPretty, "");
+          setStatus("Error", "error");
+          return;
+        }
+
+        if (expr.length > 3000) {
+          setError("Expression is too long. Please keep it under 3000 characters.");
+          setStatus("Error", "error");
+          return;
+        }
+
+        setError("");
+        setStatus("Converting…", "normal");
+        convertBtn.disabled = true;
+
+        try {
+          const resp = await fetch("/convert", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ expression: expr }),
+          });
+
+          const data = await resp.json();
+
+          if (!resp.ok) {
+            const detail =
+              data && data.detail ? String(data.detail) : "Conversion failed.";
+            setError(detail);
+            setOutput(outXml, "");
+            setOutput(outPretty, "");
+            setStatus("Error", "error");
+            return;
+          }
+
+          if (
+            typeof data.xml_style !== "string" ||
+            typeof data.pretty !== "string"
+          ) {
+            setError("Unexpected response format from server.");
+            setStatus("Error", "error");
+            return;
+          }
+
+          setOutput(outXml, data.xml_style);
+          setOutput(outPretty, data.pretty);
+          setStatus("Done", "normal");
+        } catch {
+          setError("Network error or server unavailable.");
+          setStatus("Error", "error");
+        } finally {
+          convertBtn.disabled = false;
+        }
+      }
+
+      function clearAll() {
+        expressionEl.value = "";
+        setOutput(outXml, "");
+        setOutput(outPretty, "");
+        setError("");
+        setStatus("Ready", "normal");
+      }
+
+      convertBtn.addEventListener("click", convert);
+      clearBtn.addEventListener("click", clearAll);
+
+      expressionEl.addEventListener("keydown", (ev) => {
+        if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+          ev.preventDefault();
+          convert();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
